@@ -2,9 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nimbus D-KBJL">
+<meta name="application-name" content="Nimbus D-KBJL">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>CG Calculator · D-KBJL · Nimbus 4DM</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap"></noscript>
 <style>
   :root {
     --bg: #0f0f0f;
@@ -34,7 +44,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 2rem 1rem 4rem;
+    padding: calc(2rem + env(safe-area-inset-top)) 1rem calc(4rem + env(safe-area-inset-bottom));
   }
 
   .container { width: 100%; max-width: 520px; }
@@ -1525,6 +1535,16 @@ function renderFlights(flights) {
 async function loadFlights() {
   if (flightsLoaded) return;
   const list = document.getElementById('flights-list');
+  if (navigator.onLine === false) {
+    list.innerHTML = `<div class="flights-error">
+      Offline – Flugliste nicht verfügbar.<br>
+      <span style="color:var(--muted);">Rechner und Checkliste funktionieren auch ohne Netz.</span><br><br>
+      <a href="#" onclick="loadFlights();return false;" style="color:var(--accent);">Erneut versuchen</a> ·
+      <a href="https://weglide.org/aircraft/search?registration=${WEGLIDE_REG}"
+         target="_blank" style="color:var(--accent);">Auf WeGlide öffnen ↗</a>
+    </div>`;
+    return;
+  }
   list.innerHTML = '<div class="flights-loading"><div class="flights-spinner"></div><span>Lade Flüge…</span></div>';
   try {
     const data = await fetchFlights();
@@ -1557,6 +1577,11 @@ document.querySelectorAll('input').forEach(el => {
 
 // Initial render
 update();
+
+// Offline support (same-origin files only; see sw.js)
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
 </script>
 </body>
 </html>
